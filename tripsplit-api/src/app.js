@@ -1,10 +1,12 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 import { config } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import authRouter from './modules/auth/routes.js';
 
 const app = express();
 
@@ -16,6 +18,7 @@ app.use(
   }),
 );
 app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 app.use(pinoHttp({ logger }));
 
 app.get('/api/health', (_req, res) => {
@@ -25,6 +28,8 @@ app.get('/api/health', (_req, res) => {
     time: new Date().toISOString(),
   });
 });
+
+app.use('/api/auth', authRouter);
 
 app.use((_req, res) => {
   res.status(404).json({
