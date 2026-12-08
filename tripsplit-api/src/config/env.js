@@ -7,6 +7,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.coerce.number().int().positive(),
   CLIENT_URL: z.string().url(),
+  MONGODB_URI: z.string().min(1),
 });
 
 const parsed = envSchema.safeParse(process.env);
