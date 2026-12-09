@@ -28,3 +28,8 @@ export function getRefreshCookieOptions() {
 export function setRefreshCookie(res, token) {
   res.cookie('refreshToken', token, getRefreshCookieOptions());
 }
+
+export function clearRefreshCookie(res) {
+  const { maxAge: _ignored, ...clearOptions } = getRefreshCookieOptions();
+  res.clearCookie('refreshToken', clearOptions);
+}

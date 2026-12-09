@@ -1,6 +1,6 @@
 import rateLimit from 'express-rate-limit';
 
-export function createAuthRateLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
+function buildRateLimiter({ max, windowMs = 15 * 60 * 1000, message }) {
   return rateLimit({
     windowMs,
     max,
@@ -10,7 +10,7 @@ export function createAuthRateLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = 
       res.status(429).json({
         error: {
           code: 'RATE_LIMITED',
-          message: 'Too many authentication attempts, please try again later',
+          message,
           details: [],
         },
       });
@@ -18,4 +18,21 @@ export function createAuthRateLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = 
   });
 }
 
+export function createAuthRateLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
+  return buildRateLimiter({
+    max,
+    windowMs,
+    message: 'Too many authentication attempts, please try again later',
+  });
+}
+
+export function createRefreshRateLimiter({ max = 30, windowMs = 15 * 60 * 1000 } = {}) {
+  return buildRateLimiter({
+    max,
+    windowMs,
+    message: 'Too many token refresh attempts, please try again later',
+  });
+}
+
 export const authRateLimiter = createAuthRateLimiter();
+export const refreshRateLimiter = createRefreshRateLimiter();
