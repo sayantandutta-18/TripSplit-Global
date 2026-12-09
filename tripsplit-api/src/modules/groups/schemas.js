@@ -30,3 +30,8 @@ export const updateGroupSchema = z.object({
   endDate: z.coerce.date().nullable().optional(),
   isArchived: z.boolean().optional(),
 });
+
+export const joinGroupSchema = z.object({
+  inviteCode: z.string().regex(/^[A-Za-z0-9]{10}$/, 'inviteCode must be 10 alphanumeric characters'),
+  displayName: z.string().trim().min(1).max(50),
+});
