@@ -51,6 +51,19 @@ const settlementSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    voided: {
+      type: Boolean,
+      default: false,
+    },
+    voidedAt: {
+      type: Date,
+      default: null,
+    },
+    voidedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -58,5 +71,6 @@ const settlementSchema = new mongoose.Schema(
 );
 
 settlementSchema.index({ group: 1, idempotencyKey: 1 }, { unique: true });
+settlementSchema.index({ group: 1, voided: 1, _id: -1 });
 
 export const Settlement = mongoose.model('Settlement', settlementSchema);
