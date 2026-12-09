@@ -22,13 +22,19 @@ export async function registerUser({ name, email, password }) {
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
-  const user = await User.create({
-    name: parsed.data.name,
-    email: parsed.data.email,
-    passwordHash,
-  });
-
-  return user.toJSON();
+  try {
+    const user = await User.create({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      passwordHash,
+    });
+    return user.toJSON();
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new AppError(409, 'EMAIL_TAKEN', 'This email is already registered');
+    }
+    throw err;
+  }
 }
 
 export async function authenticateUser({ email, password }) {
