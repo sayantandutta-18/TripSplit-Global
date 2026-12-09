@@ -21,7 +21,7 @@ export async function loadBalanceInputs(groupId) {
           .select('expense user shareBaseMinor')
           .lean()
       : [],
-    Settlement.find({ group: groupId }).select('fromUser toUser amountBaseMinor').lean(),
+    Settlement.find({ group: groupId, voided: false }).select('fromUser toUser amountBaseMinor').lean(),
   ]);
 
   const expenses = rawExpenses.map((e) => ({
