@@ -7,6 +7,7 @@ import { config } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRouter from './modules/auth/routes.js';
+import groupsRouter from './modules/groups/routes.js';
 
 const app = express();
 // Trust Render's reverse proxy so rate limiting uses the real client IP
@@ -32,6 +33,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/groups', groupsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({
