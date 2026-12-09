@@ -83,3 +83,21 @@ export const listExpensesQuerySchema = z.object({
   paidBy: z.string().regex(objectIdRegex, 'paidBy must be a valid ObjectId').optional(),
   currency: z.string().regex(/^[A-Z]{3}$/, 'currency must be 3 uppercase letters').optional(),
 });
+
+export const updateExpenseSchema = z
+  .object({
+    version: z.number().int().min(0),
+    description: z.string().trim().min(1).max(200).optional(),
+    category: z.string().trim().max(50).nullable().optional(),
+    spentOn: isoDateNotFutureSchema.optional(),
+  })
+  .strict(
+    'Amount, currency, paidBy, splitType, and participants cannot be changed; delete and recreate the expense instead',
+  )
+  .refine(
+    (data) =>
+      data.description !== undefined ||
+      data.category !== undefined ||
+      data.spentOn !== undefined,
+    { message: 'At least one updatable field (description, category, spentOn) is required' },
+  );

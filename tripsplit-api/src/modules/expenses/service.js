@@ -8,7 +8,11 @@ import { ExpenseShare } from '../../models/ExpenseShare.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { getGroupForMember } from '../groups/service.js';
 import { getRate } from '../currency/service.js';
-import { createExpenseSchema, listExpensesQuerySchema } from './schemas.js';
+import {
+  createExpenseSchema,
+  listExpensesQuerySchema,
+  updateExpenseSchema,
+} from './schemas.js';
 
 function mapZodIssues(error) {
   return error.issues.map((issue) => ({
@@ -48,6 +52,7 @@ function formatExpenseSummary(doc) {
     spentOn: doc.spentOn.toISOString().slice(0, 10),
     paidBy: String(doc.paidBy),
     splitType: doc.splitType,
+    version: doc.version,
   };
 }
 
@@ -317,4 +322,205 @@ export async function getExpense(actorId, groupId, expenseId) {
       shareBaseMinor: s.shareBaseMinor,
     })),
   };
+}
+
+export async function updateExpense(actorId, groupId, expenseId, input) {
+  const { membership } = await getGroupForMember(actorId, groupId);
+
+  if (!mongoose.Types.ObjectId.isValid(expenseId)) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+  }
+
+  const parsed = updateExpenseSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid expense update', mapZodIssues(parsed.error));
+  }
+
+  const existing = await Expense.findOne({
+    _id: expenseId,
+    group: groupId,
+    isDeleted: false,
+  }).lean();
+
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+  }
+
+  const isCreator = String(existing.createdBy) === String(actorId);
+  const isOwner = membership.role === 'owner';
+  if (!isCreator && !isOwner) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the expense creator or group owner can update it');
+  }
+
+  const { version, description, category, spentOn } = parsed.data;
+  const setFields = { updatedBy: actorId };
+  const unsetFields = {};
+  const before = {};
+  const after = {};
+
+  if (description !== undefined) {
+    setFields.description = description;
+    before.description = existing.description;
+    after.description = description;
+  }
+  if (category !== undefined) {
+    before.category = existing.category ?? null;
+    after.category = category;
+    if (category === null) {
+      unsetFields.category = 1;
+    } else {
+      setFields.category = category;
+    }
+  }
+  if (spentOn !== undefined) {
+    const newSpentOn = new Date(`${spentOn}T00:00:00.000Z`);
+    setFields.spentOn = newSpentOn;
+    before.spentOn = existing.spentOn.toISOString().slice(0, 10);
+    after.spentOn = spentOn;
+  }
+
+  const updateOps = {
+    $set: setFields,
+    $inc: { version: 1 },
+    ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
+  };
+
+  const session = await mongoose.startSession();
+  try {
+    let updatedDoc;
+    await session.withTransaction(async () => {
+      updatedDoc = await Expense.findOneAndUpdate(
+        { _id: expenseId, group: groupId, isDeleted: false, version },
+        updateOps,
+        { returnDocument: 'after', session },
+      );
+
+      if (!updatedDoc) {
+        const current = await Expense.findOne({
+          _id: expenseId,
+          group: groupId,
+          isDeleted: false,
+        })
+          .select('version')
+          .session(session)
+          .lean();
+
+        if (!current) {
+          throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+        }
+        throw new AppError(409, 'VERSION_CONFLICT', 'Expense was modified by another request', [
+          { currentVersion: current.version },
+        ]);
+      }
+
+      await AuditLog.create(
+        [
+          {
+            group: groupId,
+            actor: actorId,
+            action: 'update',
+            entityType: 'Expense',
+            entityId: updatedDoc._id,
+            before,
+            after,
+          },
+        ],
+        { session },
+      );
+    });
+
+    const shares = await ExpenseShare.find({ expense: updatedDoc._id }).lean();
+    return {
+      ...formatExpenseSummary(updatedDoc),
+      shares: shares.map((s) => ({
+        userId: String(s.user),
+        shareBaseMinor: s.shareBaseMinor,
+      })),
+    };
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function deleteExpense(actorId, groupId, expenseId, version) {
+  if (!Number.isSafeInteger(version) || version < 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid expense delete', [
+      { field: 'version', message: 'version is required' },
+    ]);
+  }
+
+  const { membership } = await getGroupForMember(actorId, groupId);
+
+  if (!mongoose.Types.ObjectId.isValid(expenseId)) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+  }
+
+  const existing = await Expense.findOne({
+    _id: expenseId,
+    group: groupId,
+    isDeleted: false,
+  }).lean();
+
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+  }
+
+  const isCreator = String(existing.createdBy) === String(actorId);
+  const isOwner = membership.role === 'owner';
+  if (!isCreator && !isOwner) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the expense creator or group owner can delete it');
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const updated = await Expense.findOneAndUpdate(
+        { _id: expenseId, group: groupId, isDeleted: false, version },
+        { $set: { isDeleted: true, updatedBy: actorId }, $inc: { version: 1 } },
+        { returnDocument: 'after', session },
+      );
+
+      if (!updated) {
+        const current = await Expense.findOne({
+          _id: expenseId,
+          group: groupId,
+          isDeleted: false,
+        })
+          .select('version')
+          .session(session)
+          .lean();
+
+        if (!current) {
+          throw new AppError(404, 'NOT_FOUND', 'Expense not found');
+        }
+        throw new AppError(409, 'VERSION_CONFLICT', 'Expense was modified by another request', [
+          { currentVersion: current.version },
+        ]);
+      }
+
+      await AuditLog.create(
+        [
+          {
+            group: groupId,
+            actor: actorId,
+            action: 'delete',
+            entityType: 'Expense',
+            entityId: existing._id,
+            before: {
+              description: existing.description,
+              amountMinor: existing.amountMinor,
+              currency: existing.currency,
+              amountBaseMinor: existing.amountBaseMinor,
+              paidBy: String(existing.paidBy),
+              splitType: existing.splitType,
+            },
+            after: { isDeleted: true },
+          },
+        ],
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 }
