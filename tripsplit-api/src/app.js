@@ -11,6 +11,7 @@ import groupsRouter from './modules/groups/routes.js';
 import currencyRouter from './modules/currency/routes.js';
 import expensesRouter from './modules/expenses/routes.js';
 import balancesRouter from './modules/balances/routes.js';
+import settlementsRouter from './modules/settlements/routes.js';
 
 const app = express();
 // Trust Render's reverse proxy so rate limiting uses the real client IP
@@ -38,6 +39,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/groups', groupsRouter);
 app.use('/api/groups', balancesRouter);
+app.use('/api/groups', settlementsRouter);
 app.use('/api/groups/:groupId/expenses', expensesRouter);
 app.use('/api/currencies', currencyRouter);
 
