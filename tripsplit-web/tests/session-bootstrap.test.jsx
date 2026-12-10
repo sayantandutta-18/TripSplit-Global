@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -16,12 +17,17 @@ const API = 'http://localhost:4000/api';
 const server = setupServer();
 
 function renderAppAtRoot(useStrictMode = false) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const tree = (
-    <MemoryRouter initialEntries={['/']}>
-      <SessionGate>
-        <AppRoutes />
-      </SessionGate>
-    </MemoryRouter>
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/']}>
+        <SessionGate>
+          <AppRoutes />
+        </SessionGate>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
   return render(useStrictMode ? <StrictMode>{tree}</StrictMode> : tree);
 }
@@ -51,11 +57,12 @@ describe('Session bootstrap', () => {
           user: { _id: 'u1', name: 'Alice', email: 'alice@example.com' },
         });
       }),
+      http.get(`${API}/groups`, () => HttpResponse.json({ items: [], nextCursor: null })),
     );
 
     renderAppAtRoot();
 
-    expect(await screen.findByText(/Dashboard \(\/\) — coming soon/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My trips' })).toBeInTheDocument();
     const state = useAuthStore.getState();
     expect(state.status).toBe('authenticated');
     expect(state.accessToken).toBe('boot-token');
@@ -108,11 +115,12 @@ describe('Session bootstrap', () => {
       http.get(`${API}/auth/me`, () =>
         HttpResponse.json({ user: { _id: 'u1', name: 'Alice', email: 'alice@example.com' } }),
       ),
+      http.get(`${API}/groups`, () => HttpResponse.json({ items: [], nextCursor: null })),
     );
 
     renderAppAtRoot(true);
 
-    expect(await screen.findByText(/Dashboard \(\/\) — coming soon/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My trips' })).toBeInTheDocument();
     expect(refreshCalls).toBe(1);
   });
 
