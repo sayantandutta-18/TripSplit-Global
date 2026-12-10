@@ -69,7 +69,8 @@ jobs:
           cache: npm
           cache-dependency-path: tripsplit-web/package-lock.json
       - run: npm ci
-      - run: npx playwright install chromium --with-deps
+      - run: sudo apt-get update && sudo apt-get install -y libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 fonts-liberation
+      - run: npx playwright install chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
