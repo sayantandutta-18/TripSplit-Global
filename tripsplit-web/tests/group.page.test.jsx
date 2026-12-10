@@ -84,7 +84,7 @@ describe('GroupPage', () => {
     expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Members' }));
-    expect(screen.getByText(/Members — coming in next step/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument();
   });
 
   it('shows "This trip was not found." on 404', async () => {

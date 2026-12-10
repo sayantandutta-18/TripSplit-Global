@@ -4,6 +4,9 @@ import { useGroupDetailQuery, useGroupMembersQuery } from '../expenses/queries.j
 import { ExpensesTab } from '../expenses/ExpensesTab.jsx';
 import { BalancesTab } from '../settlements/BalancesTab.jsx';
 import { SettlementsList } from '../settlements/SettlementsList.jsx';
+import { MembersTab } from '../members/MembersTab.jsx';
+import { InviteSection } from '../members/InviteSection.jsx';
+import { DeleteGroupSection } from '../groups/DeleteGroupSection.jsx';
 
 const TABS = [
   { id: 'expenses', label: 'Expenses' },
@@ -113,8 +116,20 @@ export function GroupPage() {
           </div>
         ) : null}
         {activeTab === 'members' ? (
-          <div className="rounded border bg-white p-6 text-sm text-slate-600">
-            Members — coming in next step
+          <div className="space-y-6">
+            <MembersTab
+              groupId={groupId}
+              membershipRole={groupQuery.data.membership?.role}
+            />
+            <InviteSection
+              groupId={groupId}
+              inviteCode={group.inviteCode}
+              isOwner={groupQuery.data.membership?.role === 'owner'}
+            />
+            <DeleteGroupSection
+              groupId={groupId}
+              isOwner={groupQuery.data.membership?.role === 'owner'}
+            />
           </div>
         ) : null}
       </div>
