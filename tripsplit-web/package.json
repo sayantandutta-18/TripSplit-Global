@@ -10,17 +10,24 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.12",
+    "@tanstack/react-query": "^5.108.7",
     "axios": "^1.7.9",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.1.5"
+    "react-hook-form": "^7.93.0",
+    "react-router-dom": "^7.1.5",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",
+    "@testing-library/user-event": "^14.6.14",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^26.0.0",
+    "msw": "^2.15.0",
     "tailwindcss": "^4.0.9",
     "vite": "^6.2.0",
     "vitest": "^3.0.7"
