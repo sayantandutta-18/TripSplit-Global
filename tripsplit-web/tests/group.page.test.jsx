@@ -61,6 +61,15 @@ describe('GroupPage', () => {
       http.get(`${API}/groups/g1/expenses`, () =>
         HttpResponse.json({ items: [], nextCursor: null }),
       ),
+      http.get(`${API}/groups/g1/balances`, () =>
+        HttpResponse.json({ currency: 'JPY', balances: [], suggestedTransfers: [] }),
+      ),
+      http.get(`${API}/groups/g1/settlements/suggested`, () =>
+        HttpResponse.json({ currency: 'JPY', suggestedTransfers: [] }),
+      ),
+      http.get(`${API}/groups/g1/settlements`, () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
     );
 
     renderGroupPage('g1');
@@ -72,7 +81,7 @@ describe('GroupPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Balances' }));
     expect(screen.getByRole('tab', { name: 'Balances' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/Balances — coming in next step/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Members' }));
     expect(screen.getByText(/Members — coming in next step/)).toBeInTheDocument();
