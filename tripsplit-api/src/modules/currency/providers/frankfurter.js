@@ -3,15 +3,21 @@ import { AppError } from '../../../lib/AppError.js';
 const BASE_URL = 'https://api.frankfurter.app';
 const TIMEOUT_MS = 5000;
 
-// Use JSON.parse reviver's context.source (ES2024 / Node 20+) to preserve exact decimal
-// string representations from the wire without float-to-string rounding or toFixed.
+// Node 20 lacks JSON.parse reviver context.source access, so numeric rate values would lose
+// trailing zeros (e.g. 1.0850 -> "1.085") if parsed as numbers first. Quote bare numeric values
+// inside the "rates" object before JSON.parse so trailing zeros are preserved as strings.
 function parseJsonDecimalSafe(text) {
-  return JSON.parse(text, (_key, value, context) => {
-    if (typeof value === 'number' && context && typeof context.source === 'string') {
-      return context.source;
-    }
-    return typeof value === 'number' ? String(value) : value;
-  });
+  const quotedRatesText = text.replace(
+    /("rates"\s*:\s*\{)([^}]*)(\})/,
+    (_match, open, body, close) => {
+      const quotedBody = body.replace(
+        /:\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+        ': "$1"',
+      );
+      return `${open}${quotedBody}${close}`;
+    },
+  );
+  return JSON.parse(quotedRatesText);
 }
 
 async function fetchWithTimeoutAndRetry(url) {
