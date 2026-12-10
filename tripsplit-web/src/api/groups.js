@@ -58,3 +58,36 @@ export async function getRate({ from, to, date }) {
   });
   return response.data;
 }
+
+export async function getBalances(groupId) {
+  const response = await apiClient.get(`/groups/${groupId}/balances`);
+  return response.data;
+}
+
+export async function getSuggestedSettlements(groupId) {
+  const response = await apiClient.get(`/groups/${groupId}/settlements/suggested`);
+  return response.data;
+}
+
+export async function listSettlements(groupId, { limit, cursor } = {}) {
+  const params = {};
+  if (limit !== undefined) params.limit = limit;
+  if (cursor !== undefined) params.cursor = cursor;
+
+  const response = await apiClient.get(`/groups/${groupId}/settlements`, { params });
+  return response.data;
+}
+
+export async function createSettlement(groupId, payload, idempotencyKey) {
+  const response = await apiClient.post(`/groups/${groupId}/settlements`, payload, {
+    headers: {
+      'Idempotency-Key': idempotencyKey,
+    },
+  });
+  return response.data;
+}
+
+export async function voidSettlement(groupId, settlementId) {
+  const response = await apiClient.delete(`/groups/${groupId}/settlements/${settlementId}`);
+  return response.data;
+}

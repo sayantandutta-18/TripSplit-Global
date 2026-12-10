@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useGroupDetailQuery, useGroupMembersQuery } from '../expenses/queries.js';
 import { ExpensesTab } from '../expenses/ExpensesTab.jsx';
+import { BalancesTab } from '../settlements/BalancesTab.jsx';
+import { SettlementsList } from '../settlements/SettlementsList.jsx';
 
 const TABS = [
   { id: 'expenses', label: 'Expenses' },
@@ -96,8 +98,18 @@ export function GroupPage() {
           />
         ) : null}
         {activeTab === 'balances' ? (
-          <div className="rounded border bg-white p-6 text-sm text-slate-600">
-            Balances — coming in next step
+          <div className="space-y-8">
+            <BalancesTab
+              groupId={groupId}
+              baseCurrency={group.baseCurrency}
+              members={members}
+              membershipRole={groupQuery.data.membership?.role}
+            />
+            <SettlementsList
+              groupId={groupId}
+              baseCurrency={group.baseCurrency}
+              members={members}
+            />
           </div>
         ) : null}
         {activeTab === 'members' ? (
