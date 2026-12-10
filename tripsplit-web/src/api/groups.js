@@ -91,3 +91,28 @@ export async function voidSettlement(groupId, settlementId) {
   const response = await apiClient.delete(`/groups/${groupId}/settlements/${settlementId}`);
   return response.data;
 }
+
+export async function regenerateInvite(groupId) {
+  const response = await apiClient.post(`/groups/${groupId}/invites/regenerate`);
+  return response.data;
+}
+
+export async function removeMember(groupId, userId) {
+  const response = await apiClient.delete(`/groups/${groupId}/members/${userId}`);
+  return response.data;
+}
+
+export async function leaveGroup(groupId) {
+  const response = await apiClient.post(`/groups/${groupId}/leave`);
+  return response.data;
+}
+
+export async function transferOwnership(groupId, userId) {
+  const response = await apiClient.post(`/groups/${groupId}/transfer-ownership`, { userId });
+  return response.data;
+}
+
+export async function deleteGroup(groupId) {
+  const response = await apiClient.delete(`/groups/${groupId}`);
+  return response.data;
+}
