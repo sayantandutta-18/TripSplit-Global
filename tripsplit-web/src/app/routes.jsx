@@ -6,6 +6,7 @@ import { AppShell } from '../features/auth/AppShell.jsx';
 import { DashboardPage } from '../features/groups/DashboardPage.jsx';
 import { CreateGroupPage } from '../features/groups/CreateGroupPage.jsx';
 import { JoinGroupPage } from '../features/groups/JoinGroupPage.jsx';
+import { GroupPage } from '../features/groups/GroupPage.jsx';
 
 function ProtectedRoute({ children }) {
   return (
@@ -56,7 +57,7 @@ export function AppRoutes() {
         path="/groups/:groupId"
         element={
           <ProtectedRoute>
-            <div>Group Detail (/groups/:groupId) — coming soon</div>
+            <GroupPage />
           </ProtectedRoute>
         }
       />
