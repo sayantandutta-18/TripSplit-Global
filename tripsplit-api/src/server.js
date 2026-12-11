@@ -1,7 +1,11 @@
-import app from './app.js';
+import { initSentry, flushSentry } from './config/sentry.js';
 import { config } from './config/env.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { logger } from './config/logger.js';
+
+initSentry();
+
+const { default: app } = await import('./app.js');
 
 let server;
 
@@ -19,6 +23,7 @@ async function shutdown(signal) {
     logger.info('HTTP server closed');
   }
   await disconnectDb();
+  await flushSentry(2000);
   process.exit(0);
 }
 
