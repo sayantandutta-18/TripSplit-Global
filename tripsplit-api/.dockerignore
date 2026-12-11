@@ -1,6 +1,11 @@
-node_modules/
+node_modules
+npm-debug.log
+coverage
+tests
 .env
 .env.*
-coverage/
-dist/
-*.log
+!.env.example
+.git
+Dockerfile
+.dockerignore
+*.md
