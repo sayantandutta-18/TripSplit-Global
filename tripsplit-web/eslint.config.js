@@ -5,7 +5,7 @@ import reactHooksPlugin from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['node_modules/**', 'dist/**'],
+    ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
   },
   {
     files: ['**/*.{js,jsx}'],
@@ -41,7 +41,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.{js,jsx}', 'vite.config.js'],
+    files: ['tests/**/*.{js,jsx}', 'e2e/**/*.js', 'vite.config.js', 'playwright.config.js'],
     languageOptions: {
       globals: {
         ...globals.node,
