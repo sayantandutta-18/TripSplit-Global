@@ -1,5 +1,6 @@
 import { config } from '../config/env.js';
 import { logger } from '../config/logger.js';
+import { sentry } from '../config/sentry.js';
 
 export function errorHandler(err, req, res, _next) {
   const status = err.statusCode || err.status || 500;
@@ -11,6 +12,7 @@ export function errorHandler(err, req, res, _next) {
 
   if (status >= 500) {
     logger.error({ err, path: req.originalUrl, method: req.method }, 'Unhandled server error');
+    sentry.captureError(err);
   }
 
   const payload = {
@@ -18,6 +20,7 @@ export function errorHandler(err, req, res, _next) {
       code,
       message,
       details: Array.isArray(err.details) ? err.details : [],
+      ...(req.id ? { requestId: req.id } : {}),
     },
   };
 

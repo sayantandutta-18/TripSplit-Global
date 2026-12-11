@@ -29,6 +29,9 @@ jobs:
           cache: npm
           cache-dependency-path: tripsplit-api/package-lock.json
       - run: npm ci
+      # Intentionally non-blocking for now; surfaces high-severity prod dependency advisories as warnings.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high --omit=dev || true
       - run: npm run lint
       - run: npm run test:coverage
 

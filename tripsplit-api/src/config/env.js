@@ -20,6 +20,7 @@ const envSchema = z
       z.enum(['frankfurter', 'exchangerateapi']).default('frankfurter'),
     ),
     EXCHANGE_RATE_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    SENTRY_DSN: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.EXCHANGE_RATE_PROVIDER === 'exchangerateapi' && !data.EXCHANGE_RATE_API_KEY) {
