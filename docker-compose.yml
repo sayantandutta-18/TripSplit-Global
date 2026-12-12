@@ -1,0 +1,63 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - mongosh
+      - --host
+      - mongo:27017
+      - --eval
+      - |
+        try {
+          rs.status();
+        } catch (e) {
+          rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] });
+        }
+        for (let i = 0; i < 30; i++) {
+          if (db.hello().isWritablePrimary) break;
+          sleep(1000);
+        }
+
+  api:
+    build: ./tripsplit-api
+    env_file:
+      - .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/tripsplit?replicaSet=rs0
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ./tripsplit-web
+      args:
+        VITE_API_URL: http://localhost:4000/api
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo-data:
