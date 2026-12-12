@@ -72,3 +72,41 @@ cd tripsplit-api && npm test
 # Frontend tests
 cd tripsplit-web && npm test
 ```
+
+
+## Run with Docker
+
+### Prerequisites
+
+- Docker Desktop running
+
+### Setup & Start
+
+1. Copy `.env.example` to `.env` in the repository root and generate two 64-character random hex secrets for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Never commit `.env`.
+
+```bash
+cp .env.example .env
+```
+
+2. Build and start the full stack:
+
+```bash
+docker compose up --build
+```
+
+- Web UI: [http://localhost:8080](http://localhost:8080)
+- API health check: [http://localhost:4000/api/health](http://localhost:4000/api/health)
+
+> **Note:** Docker Compose runs a local MongoDB replica set (`rs0`) in the `mongo` container, not MongoDB Atlas.
+
+### Stop
+
+```bash
+docker compose down
+```
+
+To also delete the MongoDB data volume:
+
+```bash
+docker compose down -v
+```
